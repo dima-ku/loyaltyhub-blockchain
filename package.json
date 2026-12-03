@@ -1,0 +1,31 @@
+{
+  "name": "loyaltyhub-blockchain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "abi:check": "node scripts/build.mjs --check",
+    "chain": "node scripts/chain.mjs",
+    "deploy": "npm run build && node scripts/deploy.mjs",
+    "demo": "npm run build && node scripts/demo.mjs",
+    "test": "npm run abi:check && node --test"
+  },
+  "devDependencies": {
+    "@foundry-rs/anvil": "1.7.1",
+    "@openzeppelin/contracts": "5.5.0",
+    "ethers": "6.17.0",
+    "solc": "0.8.39"
+  },
+  "overrides": {
+    "ethers": {
+      "ws": "8.23.0"
+    },
+    "solc": {
+      "tmp": "0.2.7"
+    }
+  }
+}

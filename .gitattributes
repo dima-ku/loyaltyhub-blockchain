@@ -1,0 +1,2 @@
+abi/*.json text eol=lf
+contracts/*.sol text eol=lf
