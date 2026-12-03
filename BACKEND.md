@@ -1,10 +1,10 @@
-# Интерфейс LoyaltyHub для Go-бэкенда
+# LoyaltyHub Go backend integration
 
-## Подключение и развёртывание
+## Deployment and connection
 
-Запустите локальный Anvil и выполните `npm run deploy` по [инструкции быстрого запуска](README.md#быстрый-запуск). Деплой создаёт `PartnerRegistry`, затем `LoyaltyProgram`. Программа создаёт `LoyaltyToken` и является единственным адресом с правом выпуска и сжигания LT. После деплоя реестр партнёров пуст. `npm run demo` использует отдельный экземпляр Anvil со своим состоянием.
+Start a local Anvil node and run `npm run deploy`. The deployment creates `PartnerRegistry`, then `LoyaltyProgram`. The program creates `LoyaltyToken` and is the only address authorized to mint and burn LT. The partner registry starts empty. `npm run demo` uses a separate Anvil instance with its own state. [Quick start](README.md#quick-start)
 
-Бэкенд получает RPC и адреса из сгенерированного `deployments/local.json`. Ниже пример развёртывания на свежем Anvil с `LOYALTYHUB_PORT=18546`. Стандартный порт — `8545`.
+The backend reads the RPC endpoint and contract addresses from the generated `deployments/local.json`. This example comes from a fresh Anvil deployment with `LOYALTYHUB_PORT=18546`. The default port is `8545`.
 
 ```json
 {
@@ -23,15 +23,15 @@
 }
 ```
 
-При старте откройте RPC через `ethclient.DialContext` и сравните `client.ChainID(ctx)` с `chainId` из файла. Валидируйте адреса и проверьте наличие кода по всем трём адресам через `CodeAt`. Убедитесь, что `LoyaltyProgram.registry()`, `LoyaltyProgram.token()` и `LoyaltyToken.program()` указывают на связанные контракты из файла. Для обоих хешей развёртывания получите успешный receipt с соответствующим `contractAddress` и каноническим `blockHash`. Для индексации начните с блока развёртывания реестра.
+On startup, connect with `ethclient.DialContext` and compare `client.ChainID(ctx)` with `chainId` in the manifest. Validate all three addresses and use `CodeAt` to check that each contains deployed code. Verify that `LoyaltyProgram.registry()`, `LoyaltyProgram.token()`, and `LoyaltyToken.program()` point to the corresponding contracts in the manifest. For both deployment hashes, fetch a successful transaction receipt with the expected `contractAddress` and a canonical `blockHash`. Start indexing at the registry deployment block.
 
-При перезапуске Anvil создаётся новая история. Адреса и ID цепочки могут совпасть, потому что на свежей сети адреса зависят от того же отправителя и nonce. Совпадение этих значений не подтверждает сохранность балансов, обработанных операций или курсора событий. После сброса сети выполните деплой заново, создайте отдельное локальное окружение хранения для этой истории и сбросьте соответствующие данные индексации и очередь подписанных транзакций. Храните идентификатор окружения вместе с курсором, блоком и хешем блока. Старые клиентские подписи и подписанные транзакции могут оказаться пригодными для повтора при тех же параметрах домена, поэтому не переносите их между экземплярами. Не храните реальные ключи и данные клиентов в тестовой сети.
+Restarting Anvil creates a new chain history. A fresh deployment can reuse the same chain ID and contract addresses because the deployer and its nonces can repeat. Verify chain history before reusing balances, processed operations, or the event cursor. After a reset, redeploy, use separate local storage for the new history, and reset the relevant indexed data and signed transaction queue. Store the environment ID with the cursor, block number, and block hash. Keep client signatures and signed transactions scoped to their original instance, since they may be replayable if the domain parameters match. Use test keys and customer data in the test network.
 
-## ABI и Go
+## ABI and Go bindings
 
-`npm run build` компилирует контракты и обновляет ABI. `npm run abi:check` проверяет совпадение сохранённых ABI и текущих контрактов. Файлы [PartnerRegistry.json](abi/PartnerRegistry.json), [LoyaltyProgram.json](abi/LoyaltyProgram.json) и [LoyaltyToken.json](abi/LoyaltyToken.json) пригодны для `abi.JSON` и генерации типизированных обёрток. Версия генератора и Go-модуля, с которыми проверена интеграция, — `go-ethereum v1.16.9`.
+`npm run build` compiles the contracts and updates the ABI files. `npm run abi:check` verifies that the checked-in ABIs match the current contracts. Use these files with `abi.JSON` or to generate typed bindings. The integration was tested with the generator and Go module from `go-ethereum v1.16.9`. [PartnerRegistry ABI](abi/PartnerRegistry.json), [LoyaltyProgram ABI](abi/LoyaltyProgram.json), [LoyaltyToken ABI](abi/LoyaltyToken.json)
 
-Из корня этого репозитория выполните команды ниже. Вместо каталога `./bindings` можно подставить каталог пакета в Go-проекте. В самом Go-модуле зафиксируйте `github.com/ethereum/go-ethereum v1.16.9`.
+Run the following commands from the repository root. You can point the output at the bindings package in your Go project. Pin `github.com/ethereum/go-ethereum v1.16.9` in your Go module.
 
 ```sh
 mkdir -p ./bindings
@@ -42,50 +42,50 @@ for contract in PartnerRegistry LoyaltyProgram LoyaltyToken; do
 done
 ```
 
-Во входных и выходных данных вне ABI используйте адреса в виде `0x` и 40 hex-цифр. Для `bytes32` используйте `0x` и 64 hex-цифры. В Go типы ABI — `common.Address`, `[32]byte` и `*big.Int` для `address`, `bytes32` и `uint256` соответственно. Проверяйте размер перед преобразованием. Передавайте `uint256` в JSON десятичными строками, чтобы избежать потери точности. Количество LT целое, `decimals() = 0`. Стоимость покупки `purchaseAmountKopecks` — положительное целое число в копейках. Начисление и скидка выражаются в целых LT, 1 LT = 1 ₽ скидки.
+In inputs and outputs outside the ABI, use `0x` followed by 40 hex digits for addresses and 64 hex digits for `bytes32`. The Go types for `address`, `bytes32`, and `uint256` are `common.Address`, `[32]byte`, and `*big.Int` respectively. Validate the length before converting. Encode `uint256` values as decimal strings in JSON to preserve precision. LT uses whole units and `decimals() = 0`. The purchase price, `purchaseAmountKopecks`, is a positive integer in kopecks. Express awards and discounts in whole LT. Each LT is worth a discount of 1 RUB.
 
-Партнёры получают стабильный ненулевой `partnerId`. `operationId` — ненулевой глобальный идентификатор для всех партнёров и обоих видов операций. Сгенерируйте и сохраните его вместе с объектом операции до отправки транзакции, например получите `keccak256` от строки с идентификатором системы, пространством имён, видом операции и уникальным бизнес-идентификатором. Повтор запроса на ту же бизнес-операцию использует сохранённый ID. Партнёрский номер чека может повторяться, поэтому одного номера чека для общего ключа недостаточно.
+Each partner has a stable, nonzero `partnerId`. The nonzero `operationId` must be unique across all partners and both operation kinds. Generate and store it with the operation before submitting the transaction. For example, compute the `keccak256` hash of a string that includes the system ID, namespace, operation kind, and unique business ID. Reuse the saved ID for repeat requests for the same business operation. Partner receipt numbers can repeat, so include additional data when deriving the global key.
 
-## Методы
+## Methods
 
 ### PartnerRegistry
 
-| Метод | Кто вызывает | Результат |
+| Method | Caller | Result |
 | --- | --- | --- |
-| `addPartner(bytes32 partnerId, address signer)` | Администратор | Создаёт активного партнёра. ID и текущий адрес подписанта уникальны. |
-| `setPartnerActive(bytes32 partnerId, bool active)` | Администратор | Приостанавливает или возобновляет начисления и приём LT этим партнёром. Уже выпущенные LT можно списать у другого активного партнёра. |
-| `setPartnerSigner(bytes32 partnerId, address signer)` | Администратор | Меняет отправителя транзакций с сохранением ID, долгов и остатков по эмитенту. |
-| `partners(bytes32 partnerId)` | Чтение | Возвращает `signer` и `active`. Нулевой адрес означает, что ID отсутствует. |
-| `partnerIdBySigner(address signer)` | Чтение | Возвращает ID по текущему адресу подписанта, нулевой ID означает отсутствие привязки. Активность проверяйте отдельно. |
-| `requireActivePartner(address signer)` | Чтение | Возвращает ID активного партнёра или ошибку. |
-| `owner()`, `pendingOwner()`, `transferOwnership(address)`, `acceptOwnership()` | Чтение или администрирование | Возврат адресов администратора и кандидата, двухшаговая передача администрирования. |
+| `addPartner(bytes32 partnerId, address signer)` | Admin | Registers an active partner. The ID and current signer address must be unique. |
+| `setPartnerActive(bytes32 partnerId, bool active)` | Admin | Suspends or resumes the partner's ability to award and accept LT. Customers can still redeem LT already issued by this partner at another active partner. |
+| `setPartnerSigner(bytes32 partnerId, address signer)` | Admin | Changes the transaction sender and preserves the partner ID, debts, and balances by issuer. |
+| `partners(bytes32 partnerId)` | Read | Returns `signer` and `active`. A zero address indicates an unknown ID. |
+| `partnerIdBySigner(address signer)` | Read | Returns the ID associated with the current signer address. A zero ID indicates an unregistered signer. Check whether the partner is active separately. |
+| `requireActivePartner(address signer)` | Read | Returns the active partner's ID or reverts. |
+| `owner()`, `pendingOwner()`, `transferOwnership(address)`, `acceptOwnership()` | Read or administer | Read the current and pending owner addresses or transfer ownership in two steps. |
 
-### LoyaltyProgram и LoyaltyToken
+### LoyaltyProgram and LoyaltyToken
 
-| Контракт и метод | Результат |
+| Contract and method | Result |
 | --- | --- |
-| `LoyaltyProgram.accrue(bytes32 operationId, address customer, uint256 purchaseAmountKopecks, uint256 amount)` | Активный партнёр регистрирует покупку и выпускает `amount` LT клиенту с записью в остаток клиента по этому эмитенту. |
-| `LoyaltyProgram.redeem(Redemption redemption, bytes customerSignature)` | Активный партнёр подтверждает списание, передавая подписанное клиентом согласие. Успешная транзакция списывает суммы по эмитентам, сжигает общий объём LT и увеличивает задолженности. |
-| `LoyaltyProgram.operations(bytes32 operationId)` | Возвращает `kind, customer, partnerId, amount, purchaseAmountKopecks`. Виды: `0` — отсутствует, `1` — начисление, `2` — списание. У списания `purchaseAmountKopecks = 0`. |
-| `LoyaltyProgram.balanceByIssuer(address customer, bytes32 issuerId)` | Остаток LT клиента, выпущенных конкретным партнёром. |
-| `LoyaltyProgram.debt(bytes32 debtorId, bytes32 creditorId)` | Накопленная валовая задолженность эмитента перед принимающим партнёром в целых рублях. Обратное направление учитывается отдельно. Одинаковые ID дают нулевой долг. |
-| `LoyaltyProgram.MAX_ALLOCATIONS()` | Максимум источников на одно списание, сейчас 32. |
-| `LoyaltyProgram.registry()`, `token()`, `eip712Domain()` | Адреса связанных контрактов и параметры домена подписи. |
-| `LoyaltyToken.balanceOf(address customer)`, `totalSupply()` | Текущий остаток клиента, суммарный объём LT. |
-| `LoyaltyToken.name()`, `symbol()`, `decimals()`, `program()` | `Loyalty Token`, `LT`, `0`, адрес управляющей программы. |
+| `LoyaltyProgram.accrue(bytes32 operationId, address customer, uint256 purchaseAmountKopecks, uint256 amount)` | An active partner records a purchase, mints `amount` LT for the customer, and adds it to the customer's balance for that issuer. |
+| `LoyaltyProgram.redeem(Redemption redemption, bytes customerSignature)` | An active partner confirms redemption by submitting the customer's signed authorization. A successful transaction debits the balances by issuer, burns the total LT, and increases the corresponding debts. |
+| `LoyaltyProgram.operations(bytes32 operationId)` | Returns `kind, customer, partnerId, amount, purchaseAmountKopecks`. A kind of `0` means missing, `1` means accrual, and `2` means redemption. Redemptions have `purchaseAmountKopecks = 0`. |
+| `LoyaltyProgram.balanceByIssuer(address customer, bytes32 issuerId)` | Returns the customer's remaining LT from the given issuer. |
+| `LoyaltyProgram.debt(bytes32 debtorId, bytes32 creditorId)` | Returns the gross cumulative amount the issuer owes the redeeming partner in whole rubles. The contract tracks the reverse direction separately. Identical IDs return zero. |
+| `LoyaltyProgram.MAX_ALLOCATIONS()` | Returns the maximum number of issuers per redemption, currently 32. |
+| `LoyaltyProgram.registry()`, `token()`, `eip712Domain()` | Return the related contract addresses and the signature domain parameters. |
+| `LoyaltyToken.balanceOf(address customer)`, `totalSupply()` | Return the customer's current balance and the total LT supply. |
+| `LoyaltyToken.name()`, `symbol()`, `decimals()`, `program()` | Return `Loyalty Token`, `LT`, `0`, and the controlling program's address. |
 
-`transfer`, `transferFrom` и `approve` у LT возвращают ошибку `NonTransferable`, `allowance` возвращает 0. Прямые `mint` и `burn` закрыты от всех адресов, кроме программы. Изменение остатков, сжигание и изменение задолженностей при списании атомарны.
+LT's `transfer`, `transferFrom`, and `approve` methods revert with `NonTransferable`. `allowance` returns 0. Only the program can call `mint` and `burn` directly. During redemption, balance changes, token burning, and debt updates are atomic.
 
-## Начисление и подтверждение списания
+## Accrual and redemption confirmation
 
-1. При начислении бэкенд проверяет аутентификацию партнёра и право действовать с его ID, сопоставляет с текущим signer активного партнёра, валидирует продажу и рассчитывает сумму LT по правилам программы вне цепочки. Вызов `accrue` подписывает ключ партнёра. Контракт принимает заявленные партнёром сумму покупки и количество LT. Партнёр подтверждает факт продажи и ведёт фиатный расчёт вне блокчейна.
-2. При подготовке списания бэкенд проверяет общий баланс и `balanceByIssuer` клиента. Список эмитентов можно построить по проиндексированным событиям начисления, а остатки сверить с контрактом на одном блоке. Для воспроизводимого выбора используйте установленный порядок, например сортировку по ID и выбор из доступных остатков до покрытия суммы. Перед подписью отсортируйте выбранные записи по возрастанию 32 байтов `issuerId`. В массиве должно быть от 1 до 32 уникальных ненулевых ID, каждая сумма должна быть положительной, а сумма всех элементов — равна `amount`. Если выбранную сумму нельзя собрать из 32 записей, подберите источники в пределах лимита либо подготовьте отдельные операции с отдельными согласиями клиента. Другие операции могут изменить остатки после проверки.
-3. Передайте клиенту точные данные EIP-712 и покажите согласуемую скидку, партнёра и срок действия. Клиент подписывает структуру своим кошельком. Используйте подпись для соответствующей операции один раз. До подтверждения получается только сообщение с подписью, состояние блокчейна не изменяется.
-4. После подтверждения покупки принимающим партнёром проверьте JWT и полномочия бизнеса для `redeemingPartnerId`, сравните подписанное сообщение с сохранённой заявкой, проверьте срок и актуальность signer в реестре. Транзакцию `redeem` отправляет текущий Ethereum-подписант принимающего партнёра. JWT проверяется в Go-сервисе, а блокчейн проверяет отправителя и согласие клиента. Разделяйте ключи администратора, партнёров и кошельков клиентов. Клиенту для подписи сообщения ETH не нужен, комиссию платит отправитель транзакции.
+1. For accrual, authenticate the partner, verify their authorization for the partner ID, and resolve the active partner's current signer. Validate the sale and calculate the LT award off-chain according to the program rules. Sign the `accrue` transaction with the partner's key. The contract accepts the purchase price and LT amount reported by the partner. The partner attests to the sale and handles fiat settlement off-chain.
+2. To prepare redemption, check the customer's total balance and `balanceByIssuer`. Build the issuer list from indexed accrual events and reconcile balances against the same block. Use a consistent selection rule, such as sorting by ID and taking available balances until they cover the amount. Before signing, sort the selected entries by the 32 bytes of `issuerId` in ascending order. The array must contain 1 to 32 unique, nonzero IDs. Each amount must be positive and the sum must equal `amount`. If the selection exceeds 32 entries, choose a different set of issuers within the limit or prepare separate operations with separate customer authorizations. Other transactions may change balances after the check.
+3. Give the customer the exact EIP-712 payload and display the discount, redeeming partner, and expiration time. The customer signs the structure with their wallet. Use the signature once for its corresponding operation. Keep the signed message off-chain until the partner confirms the purchase.
+4. After the redeeming partner confirms the purchase, validate the JWT and their authorization for `redeemingPartnerId`. Compare the signed message with the stored request, check its deadline, and verify the current signer in the registry. Send the `redeem` transaction from the redeeming partner's current Ethereum signer. The Go service validates the JWT. The contract validates the sender and the customer's authorization. Keep admin, partner, and customer wallet keys separate. The transaction sender pays the fee. The customer can sign the message without ETH.
 
-## Подпись EIP-712
+## EIP-712 signatures
 
-Порядок и регистр полей обязательны. Домен использует `name = "LoyaltyHub"`, `version = "1"`, фактический `chainId` и `verifyingContract = LoyaltyProgram`. `deadline` задаётся в секундах Unix. Контракт допускает выполнение при `block.timestamp <= deadline`, поэтому для локальной сети удобно рассчитывать срок от timestamp последнего блока. Все поля и элементы массива входят в подпись.
+Preserve the field order and case. The domain uses `name = "LoyaltyHub"`, `version = "1"`, the actual `chainId`, and the `LoyaltyProgram` address as `verifyingContract`. Express `deadline` in Unix seconds. The contract accepts redemptions while `block.timestamp <= deadline`. On the local network, you can calculate the deadline from the latest block timestamp. The signature covers every field and array element.
 
 ```text
 EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)
@@ -93,7 +93,7 @@ Allocation(bytes32 issuerId,uint256 amount)
 Redemption(bytes32 operationId,address customer,bytes32 redeemingPartnerId,uint256 amount,uint256 deadline,Allocation[] allocations)Allocation(bytes32 issuerId,uint256 amount)
 ```
 
-`primaryType` — `Redemption`. Пример структуры `message`. Суммы 7 и 5 LT выбираются из двух эмитентов, а клиент подтверждает скидку 12 ₽.
+Set `primaryType` to `Redemption`. The following `message` authorizes a discount of 12 RUB using 7 LT from one issuer and 5 LT from another.
 
 ```json
 {
@@ -109,7 +109,7 @@ Redemption(bytes32 operationId,address customer,bytes32 redeemingPartnerId,uint2
 }
 ```
 
-Для хеширования Go используйте `apitypes.TypedDataAndHash` из `github.com/ethereum/go-ethereum/signer/core/apitypes`. Следующий фрагмент показывает передачу значения `chainID` типа `*big.Int`, адресов `programAddress` и `customerAddress` типа `common.Address`, а также хешей `operationID`, `partnerID`, `issuerID` типа `common.Hash` из примера сообщения выше. Здесь `issuerID` — первый эмитент с 7 LT, а `partnerID` — второй эмитент с 5 LT и получатель списания. `deadline` — `*big.Int` из сохранённой заявки. При хешировании используйте сохранённый порядок записей `allocations`. Для типа домена импортируйте `github.com/ethereum/go-ethereum/common/math`.
+To hash the payload in Go, use `apitypes.TypedDataAndHash` from `github.com/ethereum/go-ethereum/signer/core/apitypes`. The snippet uses `chainID` as a `*big.Int`, `programAddress` and `customerAddress` as `common.Address` values, and the message's `operationID`, `partnerID`, and `issuerID` as `common.Hash` values. In this example, `issuerID` is the first issuer, contributing 7 LT. `partnerID` is both the redeeming partner and the second issuer, contributing 5 LT. Load `deadline` as a `*big.Int` from the saved request and preserve the stored order of `allocations` when hashing. Import `github.com/ethereum/go-ethereum/common/math` for the chain ID type in the domain.
 
 ```go
 typedData := apitypes.TypedData{
@@ -154,24 +154,24 @@ typedData := apitypes.TypedData{
 digest, _, err := apitypes.TypedDataAndHash(typedData)
 ```
 
-Успешный `digest` можно использовать для локальной проверки согласия и тестовой подписи. Обычный клиентский кошелёк подписывает typed data своим ключом, например через `eth_signTypedData_v4`. HTTP JSON может переносить подпись как `0x`-hex, в ABI её передают как `[]byte`. Для 65-байтовой EOA-подписи используйте формат `r || s || v`. `crypto.Sign(digest, testKey)` в Go возвращает `v = 0/1`; для передачи в контракт преобразуйте последний байт в `27/28`. Если кошелёк уже вернул `27/28`, сохраните его. Для восстановления подписи через `crypto.SigToPub` используйте копию с `v = 0/1`. Контракт поддерживает кошельки ERC-1271 через `SignatureChecker`; для таких кошельков передавайте исходные байты подписи без преобразования `v` и проверяйте подпись через симуляцию `redeem`.
+Use the resulting `digest` to verify authorizations locally and sign test payloads. A customer wallet signs the typed data with its own key, for example through `eth_signTypedData_v4`. You can send the signature as a `0x`-prefixed hex string in an HTTP JSON payload. Pass it to the ABI as `[]byte`. A 65-byte EOA signature uses `r || s || v`. Go's `crypto.Sign(digest, testKey)` returns `v = 0/1`. Convert the last byte to `27/28` for the contract and keep it as returned if the wallet already supplies `27/28`. To recover the public key with `crypto.SigToPub`, use a copy with `v = 0/1`. The contract supports ERC-1271 wallets through `SignatureChecker`. For those wallets, pass the original signature bytes as provided and verify them by simulating `redeem`.
 
-ABI-порядок аргументов `redeem`: кортеж `(bytes32 operationId, address customer, bytes32 redeemingPartnerId, uint256 amount, uint256 deadline, (bytes32 issuerId, uint256 amount)[] allocations)`, затем `bytes customerSignature`. Транзакцию подписывайте с фактическим ID цепочки, например через Go `bind.NewKeyedTransactor(key, chainID)` из `accounts/abi/bind/v2` или соответствующий внешний подписант.
+The `redeem` ABI takes the tuple `(bytes32 operationId, address customer, bytes32 redeemingPartnerId, uint256 amount, uint256 deadline, (bytes32 issuerId, uint256 amount)[] allocations)` followed by `bytes customerSignature`. Sign the transaction with the actual chain ID using `bind.NewKeyedTransactor(key, chainID)` from `accounts/abi/bind/v2` or an equivalent external signer.
 
-## События и сверка
+## Events and reconciliation
 
-| Контракт | Событие | Поля по порядку |
+| Contract | Event | Fields in order |
 | --- | --- | --- |
-| Реестр | `PartnerAdded` | `partnerId`, `signer` |
-| Реестр | `PartnerStatusChanged` | `partnerId`, `active` |
-| Реестр | `PartnerSignerChanged` | `partnerId`, `oldSigner`, `newSigner` |
-| Программа | `Accrued` | `operationId`, `customer`, `issuingPartnerId`, `purchaseAmountKopecks`, `amount` |
-| Программа | `Redeemed` | `operationId`, `customer`, `redeemingPartnerId`, `amount` |
-| Программа | `AllocationConsumed` | `operationId`, `issuerId`, `amount`. Публикуется и для LT самого принимающего партнёра. |
-| Программа | `DebtIncreased` | `operationId`, `debtorId`, `creditorId`, `amount`, `resultingDebt` |
-| Токен | `Transfer` | `from`, `to`, `value`. У выпуска нулевой `from`, у сжигания нулевой `to`. |
+| Registry | `PartnerAdded` | `partnerId`, `signer` |
+| Registry | `PartnerStatusChanged` | `partnerId`, `active` |
+| Registry | `PartnerSignerChanged` | `partnerId`, `oldSigner`, `newSigner` |
+| Program | `Accrued` | `operationId`, `customer`, `issuingPartnerId`, `purchaseAmountKopecks`, `amount` |
+| Program | `Redeemed` | `operationId`, `customer`, `redeemingPartnerId`, `amount` |
+| Program | `AllocationConsumed` | `operationId`, `issuerId`, `amount`. The program also emits this when the redeeming partner issued the LT. |
+| Program | `DebtIncreased` | `operationId`, `debtorId`, `creditorId`, `amount`, `resultingDebt` |
+| Token | `Transfer` | `from`, `to`, `value`. Minting uses the zero address as `from`, and burning uses it as `to`. |
 
-Для результата сначала сверяйте адрес контракта, сигнатуру события и вид операции, затем все поля с сохранённым запросом. Для `Accrued` проверьте клиента, эмитента, стоимость и LT. Для `Redeemed` проверьте клиента, принимающего партнёра, сумму и полный набор `AllocationConsumed`. `DebtIncreased` связывает каждую межпартнёрскую часть с направлением долга. Используйте ABI для декодирования индексируемых полей из topics и остальных полей из data. Для выдачи сверенного результата можно использовать следующий формат JSON в своём API. Сумму и увеличение долга берите из совпавших событий.
+First verify the contract address, event signature, and operation kind. Then compare all fields with the saved request. For `Accrued`, check the customer, issuer, purchase price, and LT amount. For `Redeemed`, check the customer, redeeming partner, amount, and complete set of `AllocationConsumed` events. Each `DebtIncreased` event identifies the debtor and creditor for an allocation between different partners. Use the ABI to decode indexed fields from the log topics and the other fields from the log data. The following JSON shows how your API can return a reconciled result. Take the LT amount and debt increase from the matching events.
 
 ```json
 {
@@ -189,36 +189,36 @@ ABI-порядок аргументов `redeem`: кортеж `(bytes32 operati
 }
 ```
 
-В ответ также полезно включить хеш подтверждённой транзакции и номер блока. Контракт ведёт накопленный долг и не отмечает выплату и погашение. Реестр и события содержат публичные адреса, идентификаторы операций и суммы. Связь между операцией и пользовательскими данными храните в Go-сервисе.
+You can also include the confirmed transaction hash and block number in the response. The contract records cumulative debt. Track payments and settlement off-chain. Registry data and events expose addresses, operation IDs, and amounts. Keep the link between each operation and customer data in the Go service.
 
-## Доставка транзакций и ошибки
+## Transaction submission and errors
 
-| Статус Go API | Условие перехода |
+| Go API status | When to use it |
 | --- | --- |
-| `awaiting_customer` | Списание подготовлено, ожидается подпись клиента. |
-| `awaiting_partner` | Согласие получено, ожидается подтверждение покупки партнёром. |
-| `pending_chain` | Транзакция готова к отправке или отправлена. Сюда же относится таймаут с неизвестным результатом отправки. |
-| `confirmed` | Найдены успешная каноническая транзакция и совпадающие события. |
-| `rejected` | Клиент или партнёр отклонил заявку до отправки транзакции. |
-| `failed` | Заявка отклонена правилами либо результат транзакции окончательно сверён, операция отсутствует в контракте и действующей попытки отправки больше нет. |
+| `awaiting_customer` | The redemption is ready for the customer's signature. |
+| `awaiting_partner` | The customer has authorized redemption and the partner still needs to confirm the purchase. |
+| `pending_chain` | The transaction is ready to submit or has been submitted. This includes a submission timeout with an unknown outcome. |
+| `confirmed` | A successful canonical transaction and matching events have been found. |
+| `rejected` | The customer or partner declined the request before submission. |
+| `failed` | The request failed validation, or final reconciliation found no on-chain operation and no remaining active submission attempt. |
 
-- Создавайте запись операции с уникальным бизнес-ключом и `operationId` в БД до отправки. Сохраняйте неизменяемые параметры запроса, данные согласия, окружение, отправителя, nonce и хеш подписанной транзакции. При необходимости храните подписанные байты в защищённой очереди, чтобы можно было повторить доставку.
-- Организуйте последовательную выдачу nonce для одного адреса и окружения, в том числе между несколькими экземплярами Go-бэкенда. При восстановлении согласуйте БД с `PendingNonceAt`, порядком необработанных транзакций и подтверждёнными результатами. Замена зависшей транзакции с тем же nonce может менять комиссию при сохранении параметров операции. Проверяйте receipts всех хешей, связанных с попыткой.
-- Перед отправкой выполните `eth_call` с адресом реального отправителя и оцените gas. Успех предварительной проверки ещё не фиксирует состояние. После отправки переходите в статус ожидания. Успехом считается канонический receipt с `Status = 1` и совпадающими событиями для `operationId`. `Status = 0` означает откат всех записей и событий этой транзакции.
-- Таймаут отправки или ожидания означает неизвестный результат. Проверьте транзакцию и receipt по сохранённому хешу, `operations(operationId)` и события подтверждения. Без установленного исхода не создавайте новый ID для той же покупки и не подтверждайте скидку. Для обычного ретрая можно повторно передать те же подписанные байты. Если операция уже зафиксирована с совпадающими полями, верните сохранённый результат. Для списания сверяйте и распределение по эмитентам, которого нет в `operations`. Зафиксированные данные с отличиями означают конфликт ID.
-- Для индексации используйте канонические логи. Храните номер и хеш блока, хеш транзакции и индекс лога. При расхождении хешей откатите проекцию до общего блока и примените логи заново. Повторно проверьте статус затронутых операций. На изолированном Anvil обычно достаточно одного успешного канонического блока. Учитывайте сброс сети и откат снимка состояния.
-- Если транзакция окончательно откатилась и операция отсутствует в контракте, сохранённый ID доступен для повторной попытки. При изменении полей списания или истечении срока получите новое согласие клиента. Учитывайте, что старая подписанная заявка с тем же ID может оказаться исполнимой до своего `deadline`. Дождитесь окончания срока старого согласия перед выдачей новой заявки с изменёнными условиями, если действующая подпись уже передана участнику.
+- Before submission, insert the operation into the database with a unique business key and `operationId`. Persist the immutable request parameters, authorization, environment, sender, nonce, and signed transaction hash. If you need to retry delivery, you can store the signed bytes in a protected queue.
+- Allocate nonces sequentially for each address and environment, even across multiple backend instances. During recovery, reconcile the database with `PendingNonceAt`, the pending transaction order, and confirmed results. When replacing a stuck transaction with the same nonce, you can adjust the fee while keeping the operation parameters the same. Check the receipts for every hash associated with the attempt.
+- Before submitting, simulate the transaction with `eth_call` from the actual sender and estimate gas. Simulation only checks the call against the state it runs on. Move the operation to pending after submission. Confirm it when a canonical receipt has `Status = 1` and matching events for `operationId`. A receipt with `Status = 0` means the transaction reverted all state writes and events.
+- Treat a submission or receipt timeout as an unknown outcome. Look up the transaction and receipt by their saved hash, then check `operations(operationId)` and the confirmation events. Keep the original ID and wait to confirm the discount until you establish the outcome. A normal retry can resubmit the same signed bytes. If the recorded operation matches, return the existing result. For redemptions, also check issuer allocations in the events because `operations` omits them. Different recorded values under the same ID indicate a conflict.
+- Index canonical logs. Store the block number and hash, the transaction hash, and the log index. If a block hash changes, roll back the indexed state to the last common block and replay the logs. Recheck affected operation statuses. On an isolated Anvil instance, one successful canonical block is usually enough. Account for network resets and snapshot reverts.
+- If the transaction has definitively reverted and the operation is absent from the contract, reuse its ID for a retry. Obtain a fresh customer authorization if any redemption field changes or the deadline passes. A previous signature for the same ID may remain valid until its `deadline`. If you already shared that signature with a participant, wait for it to expire before issuing a replacement request with different terms.
 
-Декодируйте Solidity-ошибки по первым четырём байтам revert data и типам из ABI. Ошибки проверки партнёра у `accrue` и `redeem` могут приходить из реестра. Ниже пример сопоставления ошибок с ответами Go API, если он предоставляет HTTP.
+Decode Solidity errors using the first four bytes of revert data and the argument types in the ABI. Errors raised during partner checks in `accrue` and `redeem` may come from the registry. The table shows how an HTTP-based Go API can map those errors to responses.
 
-| Ошибка | Действие Go-бэкенда |
+| Error | Go backend response |
 | --- | --- |
-| `InactivePartnerSigner(address)`, `WrongRedeemingPartner(bytes32)`, `OwnableUnauthorizedAccount(address)`, `OnlyProgram()` | Отклонить действие как недоступное для этого отправителя, HTTP 403. |
-| `InvalidCustomerSignature()`, `AuthorizationExpired(uint256)` | Показать ошибку согласия клиента или предложить запросить новое согласие, HTTP 422. |
-| `InsufficientBalance(uint256,uint256)`, `InsufficientIssuerBalance(bytes32,uint256,uint256)` | Обновить баланс и источники, остановить подтверждение текущей заявки, HTTP 409. |
-| `DuplicateOperation(bytes32)` | Сверить ранее зафиксированный результат. Совпадение позволяет вернуть прежний результат, расхождение — HTTP 409. |
-| `InvalidOperationId()`, `InvalidCustomer()`, `InvalidAmount()`, `InvalidPurchaseAmount()`, `InvalidAllocationCount(uint256)`, `InvalidAllocationOrder()`, `AllocationTotalMismatch()` | Исправить входные данные, HTTP 422. |
-| `UnknownPartner(bytes32)`, `PartnerAlreadyExists(bytes32)`, `SignerAlreadyRegistered(address)`, `InvalidPartnerId()`, `InvalidSigner()` | Для администрирования отобразить отсутствие записи (404), конфликт (409) или ошибку ввода (422). |
-| `NonTransferable()` | Запрошенное действие с токеном недоступно, HTTP 422. |
+| `InactivePartnerSigner(address)`, `WrongRedeemingPartner(bytes32)`, `OwnableUnauthorizedAccount(address)`, `OnlyProgram()` | Return HTTP 403 because the sender lacks permission. |
+| `InvalidCustomerSignature()`, `AuthorizationExpired(uint256)` | Return HTTP 422 and explain the authorization error or prompt for a fresh signature. |
+| `InsufficientBalance(uint256,uint256)`, `InsufficientIssuerBalance(bytes32,uint256,uint256)` | Refresh balances and allocations, stop confirmation of the current request, and return HTTP 409. |
+| `DuplicateOperation(bytes32)` | Check the recorded operation. Return the existing result if it matches, or HTTP 409 if the data differs. |
+| `InvalidOperationId()`, `InvalidCustomer()`, `InvalidAmount()`, `InvalidPurchaseAmount()`, `InvalidAllocationCount(uint256)`, `InvalidAllocationOrder()`, `AllocationTotalMismatch()` | Return HTTP 422 and identify the invalid input. |
+| `UnknownPartner(bytes32)`, `PartnerAlreadyExists(bytes32)`, `SignerAlreadyRegistered(address)`, `InvalidPartnerId()`, `InvalidSigner()` | For admin requests, return HTTP 404 for a missing entry, 409 for a conflict, or 422 for invalid input. |
+| `NonTransferable()` | Return HTTP 422 because LT does not support the requested action. |
 
-У receipt с `Status = 0` может отсутствовать причина отката. Результаты симуляции используйте для диагностики, учитывая возможность изменения состояния. Для ошибок соединения и RPC сохраняйте техническую диагностику отдельно от результата бизнес-операции.
+A receipt with `Status = 0` may omit the revert reason. Use simulation results to help diagnose the failure and account for any state changes since execution. Keep connection and RPC diagnostics separate from the business outcome.
