@@ -1,0 +1,48 @@
+{
+  "name": "loyaltyhub-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LoyaltyHub frontend: landing, customer and partner dashboards on the team's Go API and local Ethereum chain",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:static": "vite build --mode static && node scripts/check-static.mjs",
+    "deploy:static": "node scripts/deploy-static.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "tsc && biome check . && vitest run && vite build && vite build --mode static && node scripts/check-static.mjs",
+    "seed": "node scripts/seed.mjs",
+    "screens": "node scripts/screens.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/node": "^24.19.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/overpass": "^5.3.0",
+    "@fontsource/overpass-mono": "^5.3.0",
+    "@fontsource/public-sans": "^5.3.0",
+    "ethers": "6.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3"
+  },
+  "overrides": {
+    "ethers": {
+      "ws": "8.23.0"
+    }
+  }
+}

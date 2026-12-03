@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-static
+design
+materials
+docs
+.git
+.claude
+.vercel
+.env
+.env.*
+coverage
+*.tsbuildinfo
