@@ -2,4 +2,10 @@ node_modules/
 artifacts/
 deployments/
 .env
+.env.prod
 .DS_Store
+.idea/
+bin/
+coverage.out
+*.log
+backups/

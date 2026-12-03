@@ -1,0 +1,72 @@
+services:
+  chain:
+    build:
+      context: .
+      dockerfile: Dockerfile.chain
+    environment:
+      LOYALTYHUB_BIND_HOST: 0.0.0.0
+      LOYALTYHUB_PORT: 8545
+      LOYALTYHUB_STATE_PATH: /chain/state.json
+    ports:
+      - "${ETHEREUM_PORT:-8545}:8545"
+    volumes:
+      - chain_state:/chain
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8545',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_chainId',params:[]})}).then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    restart: unless-stopped
+
+  deploy:
+    build:
+      context: .
+      dockerfile: Dockerfile.chain
+    command: ["npm", "run", "deploy"]
+    environment:
+      LOYALTYHUB_RPC_HOST: chain
+      LOYALTYHUB_PORT: 8545
+    volumes:
+      - chain_deployments:/app/deployments
+    depends_on:
+      chain:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-loyaltyhub}
+      POSTGRES_USER: ${POSTGRES_USER:-loyaltyhub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-loyaltyhub-local-password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - loyaltyhub_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-loyaltyhub} -d ${POSTGRES_DB:-loyaltyhub}"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-loyaltyhub}:${POSTGRES_PASSWORD:-loyaltyhub-local-password}@db:5432/${POSTGRES_DB:-loyaltyhub}?sslmode=disable
+      MIGRATIONS_DIR: /app/migrations
+      ETHEREUM_DEPLOYMENT_FILE: /chain/local.json
+    volumes:
+      - chain_deployments:/chain:ro
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      deploy:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  loyaltyhub_db:
+  chain_deployments:
+  chain_state:

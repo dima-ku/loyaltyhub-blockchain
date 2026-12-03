@@ -1,0 +1,251 @@
+openapi: 3.0.3
+info:
+  title: LoyaltyHub MVP API
+  version: 1.0.0
+  description: Minimal shared loyalty program API. All values are whole numbers; 1 LT equals 1 RUB of discount value.
+servers:
+  - url: /
+tags:
+  - name: Auth
+  - name: Client
+  - name: Partner
+  - name: Admin
+paths:
+  /healthz:
+    get:
+      summary: Process health check
+      responses: { '200': { description: OK } }
+  /readyz:
+    get:
+      summary: API and PostgreSQL readiness check
+      responses: { '200': { description: Ready }, '503': { $ref: '#/components/responses/Error' } }
+  /api/v1/auth/register/client:
+    post:
+      tags: [Auth]
+      summary: Register a client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClientRegistration' }
+            example: { name: Anna, email: anna@example.com, password: password123 }
+      responses:
+        '201': { description: Client created, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/auth/register/partner:
+    post:
+      tags: [Auth]
+      summary: Register a partner with pending status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerRegistration' }
+            example: { representative_name: John, company_name: Coffee Point, email: coffee@example.com, password: password123 }
+      responses:
+        '201': { description: Partner created }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Obtain a JWT access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Login' }
+            example: { email: anna@example.com, password: password123 }
+      responses:
+        '200': { description: JWT valid for 24 hours }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/v1/partners:
+    get:
+      summary: List active partners
+      parameters: [ { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Offset' } ]
+      responses: { '200': { description: Partner list } }
+  /api/v1/me:
+    get:
+      security: [ { bearerAuth: [] } ]
+      summary: Get the current user
+      responses: { '200': { description: User profile }, '401': { $ref: '#/components/responses/Error' } }
+  /api/v1/client/wallet:
+    get:
+      tags: [Client]
+      security: [ { bearerAuth: [] } ]
+      summary: Get the LT balance, reservation, and available amount
+      responses:
+        '200':
+          description: Client wallet
+          content: { application/json: { schema: { $ref: '#/components/schemas/Wallet' } } }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/v1/client/operations:
+    get:
+      tags: [Client]
+      security: [ { bearerAuth: [] } ]
+      summary: List accrual and redemption history
+      parameters: [ { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Offset' } ]
+      responses: { '200': { description: Operation history } }
+  /api/v1/client/redemptions:
+    get:
+      tags: [Client]
+      security: [ { bearerAuth: [] } ]
+      summary: List the client's redemption requests
+      parameters: [ { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Offset' } ]
+      responses: { '200': { description: Redemption request list } }
+    post:
+      tags: [Client]
+      security: [ { bearerAuth: [] } ]
+      summary: Request an LT redemption from a partner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateRedemption' }
+      responses:
+        '201': { description: LT reserved and redemption request created }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/partner/profile:
+    get:
+      tags: [Partner]
+      security: [ { bearerAuth: [] } ]
+      summary: Get the company profile and bonus rate
+      responses: { '200': { description: Partner profile } }
+  /api/v1/partner/purchases:
+    get:
+      tags: [Partner]
+      security: [ { bearerAuth: [] } ]
+      summary: List partner purchases
+      parameters: [ { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Offset' } ]
+      responses: { '200': { description: Purchase list } }
+    post:
+      tags: [Partner]
+      security: [ { bearerAuth: [] } ]
+      summary: Create a purchase and LT accrual
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePurchase' }
+            example: { external_id: receipt-1001, client_email: anna@example.com, amount_rub: 1000 }
+      responses:
+        '201': { description: Purchase submitted for asynchronous blockchain processing }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/v1/partner/redemptions:
+    get:
+      tags: [Partner]
+      security: [ { bearerAuth: [] } ]
+      summary: List incoming redemption requests
+      parameters: [ { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Offset' } ]
+      responses: { '200': { description: Redemption request list } }
+  /api/v1/partner/redemptions/{id}/confirm:
+    post:
+      tags: [Partner]
+      security: [ { bearerAuth: [] } ]
+      summary: Confirm a redemption
+      parameters: [ { $ref: '#/components/parameters/ID' } ]
+      responses: { '200': { description: Submitted for asynchronous blockchain processing }, '409': { $ref: '#/components/responses/Error' } }
+  /api/v1/partner/redemptions/{id}/reject:
+    post:
+      tags: [Partner]
+      security: [ { bearerAuth: [] } ]
+      summary: Reject a redemption and release the reservation
+      parameters: [ { $ref: '#/components/parameters/ID' } ]
+      responses: { '200': { description: Redemption rejected }, '409': { $ref: '#/components/responses/Error' } }
+  /api/v1/partner/settlements:
+    get:
+      tags: [Partner]
+      security: [ { bearerAuth: [] } ]
+      summary: Get aggregated partner obligations
+      responses:
+        '200': { description: On-chain obligation totals, content: { application/json: { schema: { $ref: '#/components/schemas/Settlement' } } } }
+  /api/v1/admin/partners:
+    get:
+      tags: [Admin]
+      security: [ { bearerAuth: [] } ]
+      summary: List all partners
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, active, inactive] } }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Offset' }
+      responses: { '200': { description: Partner list }, '401': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Error' } }
+  /api/v1/admin/partners/{id}:
+    patch:
+      tags: [Admin]
+      security: [ { bearerAuth: [] } ]
+      summary: Activate or deactivate a partner
+      parameters: [ { $ref: '#/components/parameters/ID' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerUpdate' }
+            example: { status: active, bonus_percent: 5 }
+      responses: { '200': { description: Updated partner }, '400': { $ref: '#/components/responses/Error' }, '401': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Error' } }
+  /api/v1/admin/operations/failed:
+    get:
+      tags: [Admin]
+      security: [ { bearerAuth: [] } ]
+      summary: List failed blockchain operations
+      parameters: [ { $ref: '#/components/parameters/Limit' }, { $ref: '#/components/parameters/Offset' } ]
+      responses: { '200': { description: Failed operation list }, '401': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Error' } }
+  /api/v1/admin/operations/{id}/retry:
+    post:
+      tags: [Admin]
+      security: [ { bearerAuth: [] } ]
+      summary: Retry a failed blockchain operation
+      parameters: [ { $ref: '#/components/parameters/ID' } ]
+      responses: { '202': { description: Operation queued for retry }, '401': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    ID: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+    Offset: { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+  responses:
+    Error:
+      description: Error response
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    ClientRegistration:
+      type: object
+      required: [name, email, password]
+      properties: { name: { type: string }, email: { type: string, format: email }, password: { type: string, minLength: 8 } }
+    PartnerRegistration:
+      type: object
+      required: [representative_name, company_name, email, password]
+      properties: { representative_name: { type: string }, company_name: { type: string }, email: { type: string, format: email }, password: { type: string, minLength: 8 } }
+    Login:
+      type: object
+      required: [email, password]
+      properties: { email: { type: string, format: email }, password: { type: string } }
+    User:
+      type: object
+      properties: { id: { type: string, format: uuid }, email: { type: string }, name: { type: string }, role: { type: string, enum: [client, partner, admin] }, ethereum_address: { type: string }, partner_id: { type: string, format: uuid } }
+    Wallet:
+      type: object
+      properties: { balance: { type: integer, format: int64 }, reserved: { type: integer, format: int64 }, available: { type: integer, format: int64 }, total_supply: { type: integer, format: int64 } }
+    CreatePurchase:
+      type: object
+      required: [external_id, client_email, amount_rub]
+      properties: { external_id: { type: string }, client_email: { type: string, format: email }, amount_rub: { type: integer, format: int64, minimum: 1, maximum: 1000000000 } }
+    CreateRedemption:
+      type: object
+      required: [partner_id, amount_lt]
+      properties: { partner_id: { type: string, format: uuid }, amount_lt: { type: integer, format: int64, minimum: 1 } }
+    PartnerUpdate:
+      type: object
+      required: [status, bonus_percent]
+      properties: { status: { type: string, enum: [active, inactive] }, bonus_percent: { type: integer, minimum: 1, maximum: 100 } }
+    Settlement:
+      type: object
+      properties: { payable_to_platform: { type: integer, format: int64 }, receivable_from_platform: { type: integer, format: int64 }, net: { type: integer, format: int64, description: receivable minus payable } }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties: { code: { type: string }, message: { type: string } }
+        request_id: { type: string, format: uuid }

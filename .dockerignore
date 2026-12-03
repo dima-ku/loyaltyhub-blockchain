@@ -1,0 +1,13 @@
+.git
+.idea
+.env
+.env.prod
+bin
+backups
+node_modules
+artifacts
+deployments
+test
+BACKEND.md
+SERVER.md
+README.md

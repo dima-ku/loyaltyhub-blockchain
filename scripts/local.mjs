@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { JsonRpcProvider } from 'ethers';
 
 export const chainId = 31337;
-const host = '127.0.0.1';
+const host = process.env.LOYALTYHUB_RPC_HOST ?? '127.0.0.1';
+const bindHost = process.env.LOYALTYHUB_BIND_HOST ?? '127.0.0.1';
 const anvil = fileURLToPath(new URL('../node_modules/@foundry-rs/anvil/bin.mjs', import.meta.url));
 
 export function localPort() {
@@ -20,10 +21,14 @@ export function rpcUrl(port) {
 }
 
 export function startAnvil(port, stdio = 'inherit') {
-  return spawn(process.execPath, [
-    anvil, '--host', host, '--port', String(port), '--chain-id', String(chainId),
+  const args = [
+    anvil, '--host', bindHost, '--port', String(port), '--chain-id', String(chainId),
     '--hardfork', 'cancun', '--quiet',
-  ], { stdio });
+  ];
+  if (process.env.LOYALTYHUB_STATE_PATH) {
+    args.push('--state', process.env.LOYALTYHUB_STATE_PATH, '--state-interval', '1');
+  }
+  return spawn(process.execPath, args, { stdio });
 }
 
 export async function connectLocal(port) {
