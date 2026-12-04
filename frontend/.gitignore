@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vercel
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+
+# build output and screenshots of local runs
+dist-static/

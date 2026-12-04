@@ -1,0 +1,452 @@
+/* Customer dashboard (spec 001, Behavior 18-22), after design/concepts/transit-map/dashboard.html.
+   Also holds the styles of IssuerLines (il-) and SpendDialog (sd-), used only on this page. */
+
+.cd {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  padding-top: 40px;
+  padding-bottom: 72px;
+}
+
+.cd .panel {
+  padding: 32px;
+}
+
+.cd h1,
+.cd h2 {
+  font-size: var(--fs-2);
+}
+
+.cd-bal {
+  grid-column: span 5;
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+
+.cd-iss {
+  grid-column: span 7;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Totals sit at the bottom of the panel, level with the balance block beside it. */
+.cd-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 24px;
+  border-top: var(--rule);
+}
+
+.cd-iss .state {
+  margin-bottom: 32px;
+}
+
+.cd-totals p {
+  display: grid;
+}
+
+.cd-totals strong {
+  font: 800 var(--fs-2) / 1.2 var(--sign);
+  white-space: nowrap;
+}
+
+.cd-hist {
+  grid-column: span 7;
+  align-self: start;
+}
+
+.cd-proof {
+  grid-column: span 5;
+  align-self: start;
+  display: grid;
+  gap: 18px;
+  scroll-margin-top: 16px;
+}
+
+.cd .cd-h3 {
+  font-size: var(--fs-3);
+  line-height: 1.3;
+}
+
+/* Balance */
+.cd-big {
+  padding-top: 12px;
+  font: 800 128px / 0.9 var(--sign);
+  letter-spacing: -0.02em;
+}
+
+.cd-big.long {
+  font-size: 96px;
+}
+
+.cd-big span {
+  font-size: var(--fs-1);
+  letter-spacing: 0;
+}
+
+.cd-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cd-split p {
+  display: grid;
+}
+
+.cd-split strong {
+  font: 800 var(--fs-2) / 1.2 var(--sign);
+}
+
+.cd-hold {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 6px 14px;
+  align-items: center;
+  padding: 18px 20px;
+  border-radius: var(--r);
+  background: var(--field);
+}
+
+.cd-hold .badge,
+.cd-hold .muted {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.cd-hold .muted {
+  font-size: var(--fs-4);
+}
+
+.cd-rate {
+  font: 800 var(--fs-3) / 1.3 var(--sign);
+}
+
+.cd-spend {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.cd-spend-btn {
+  min-height: 60px;
+  padding: 4px 40px 0;
+  border-radius: 30px;
+}
+
+.cd-wallet {
+  display: grid;
+  gap: 10px;
+  padding: 20px 22px;
+  border-radius: var(--r);
+  background: var(--field);
+}
+
+.cd-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.cd-address .mono {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+/* Partners and balance by issuer */
+.cd-lede {
+  margin-top: 12px;
+  max-width: 34em;
+}
+
+.cd-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 20px;
+  padding: 14px 18px;
+  border-left: 8px solid var(--line-3);
+  border-radius: var(--r);
+  background: var(--field);
+  font-weight: 600;
+}
+
+.cd-reading {
+  margin-top: 16px;
+}
+
+.il {
+  list-style: none;
+  padding: 0;
+  margin-top: 28px;
+  margin-bottom: 32px;
+  display: grid;
+  gap: 26px;
+}
+
+.il li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-areas: "b n a" "l l l";
+  gap: 12px 14px;
+  align-items: center;
+}
+
+.il .bullet {
+  grid-area: b;
+}
+
+.il-name {
+  grid-area: n;
+  display: grid;
+}
+
+.il-name .muted {
+  font-size: var(--fs-4);
+}
+
+.il-amount {
+  grid-area: a;
+  font: 800 var(--fs-2) / 1 var(--sign);
+  white-space: nowrap;
+}
+
+.il-line {
+  grid-area: l;
+  display: block;
+  height: var(--h);
+  border-radius: 15px;
+  background: var(--c);
+}
+
+.il-line.zero {
+  background: #c8c8c8;
+}
+
+/* History */
+.cd-table td {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+.cd-table td:first-child {
+  padding-left: 8px;
+}
+
+.cd-op {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.cd-op strong {
+  display: block;
+  font-weight: 600;
+}
+
+.cd-date {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--fs-4);
+}
+
+/* A station ring in the partner's colour; filled for spends, as LT leave the customer. */
+.cd-stop {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin-top: 1px;
+  border: 7px solid var(--c);
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.cd-stop.out {
+  background: var(--c);
+}
+
+.cd-amount {
+  font: 800 var(--fs-2) / 1.1 var(--sign);
+}
+
+.cd-table tr[aria-selected="true"] td:first-child {
+  box-shadow: inset 6px 0 0 var(--ink);
+}
+
+/* Spend dialog */
+.sd-partners {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sd-partners legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font: 700 var(--fs-3) / 1.3 var(--sign);
+}
+
+.sd-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.sd-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px 14px;
+  border: 3px solid var(--field);
+  border-radius: var(--r);
+  background: var(--field);
+  font: 800 var(--fs-3) / 1.2 var(--sign);
+  cursor: pointer;
+}
+
+.sd-card:hover {
+  border-color: var(--ink-2);
+}
+
+.sd-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sd-card:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--white);
+  box-shadow: inset 0 -6px 0 var(--c);
+}
+
+.sd-card:has(input:focus-visible) {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.sd-card .bullet {
+  background: var(--c);
+}
+
+.sd-preview {
+  display: grid;
+  gap: 4px;
+  min-height: 72px;
+  padding: 14px 18px;
+  border: var(--rule);
+  border-radius: var(--r);
+}
+
+.sd-preview strong {
+  font: 800 var(--fs-2) / 1.2 var(--sign);
+  color: var(--mira);
+}
+
+@media (max-width: 1100px) {
+  .cd-bal,
+  .cd-iss,
+  .cd-hist,
+  .cd-proof {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 700px) {
+  .cd {
+    gap: 16px;
+    padding-top: 20px;
+    padding-bottom: 48px;
+  }
+
+  .cd .panel {
+    padding: 20px;
+  }
+
+  .cd-big {
+    font-size: 96px;
+  }
+
+  .cd-big.long {
+    font-size: 64px;
+  }
+
+  .cd-big span {
+    font-size: 40px;
+  }
+
+  .cd-spend,
+  .cd-spend-btn {
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .cd-address .mono {
+    font-size: var(--fs-3);
+  }
+
+  /* Two lines per row, as on the mock: operation and amount, then status and proof. The cells
+     explain themselves, so the stacked table's labels are hidden. */
+  .table.stack.cd-table tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
+  }
+
+  .table.stack.cd-table td {
+    justify-content: flex-start;
+    padding-left: 0;
+    text-align: left;
+  }
+
+  .table.stack.cd-table td::before {
+    display: none;
+  }
+
+  .table.stack.cd-table td.cd-amount,
+  .table.stack.cd-table td:last-child {
+    justify-content: flex-end;
+  }
+
+  .table.stack.cd-table td.cd-amount {
+    font-size: 22px;
+  }
+
+  .cd-op {
+    gap: 10px;
+  }
+
+  .table.stack.cd-table tr.selectable {
+    padding-left: 16px;
+    padding-right: 12px;
+  }
+
+  .table.stack.cd-table tr[aria-selected="true"] {
+    box-shadow: inset 6px 0 0 var(--ink);
+  }
+
+  .table.stack.cd-table tr[aria-selected="true"] td:first-child {
+    box-shadow: none;
+  }
+
+  .sd-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cd-totals {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 8px;
+  }
+}

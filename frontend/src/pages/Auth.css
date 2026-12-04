@@ -1,0 +1,224 @@
+/* /register and /login: the form on the left, a side panel with a small route drawing on the
+   right (Transit-map direction, design/concepts/transit-map). Stacked below 1000px. */
+
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 64px;
+  align-items: start;
+  padding-top: 64px;
+  padding-bottom: 96px;
+}
+
+.auth-main {
+  display: grid;
+  gap: 28px;
+  max-width: 620px;
+}
+
+.auth-lede {
+  max-width: 34em;
+  color: var(--ink-2);
+}
+
+.auth-form {
+  gap: 24px;
+}
+
+.auth-type {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.auth-type legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+  font: 700 var(--fs-3) / 1.3 var(--sign);
+}
+
+.auth-type:disabled .segmented button {
+  cursor: not-allowed;
+}
+
+.auth-form .field .error {
+  margin: 0;
+}
+
+.auth-pending {
+  border-left: 8px solid var(--ink);
+}
+
+.auth-admin {
+  border-left: 8px solid var(--line-2);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.auth-submit {
+  justify-self: start;
+  min-width: 240px;
+}
+
+.auth-alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+
+.auth-alt .btn-link {
+  display: inline-flex;
+  align-items: center;
+}
+
+.auth-signed {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+  padding: 24px 28px;
+  border-left: 8px solid var(--mira);
+  border-radius: var(--r);
+  background: var(--field);
+}
+
+.auth-email {
+  overflow-wrap: anywhere;
+}
+
+/* Side panel */
+.auth-side {
+  display: grid;
+  gap: 24px;
+  padding: 32px;
+}
+
+.auth-side h2 {
+  font-size: var(--fs-2);
+}
+
+.auth-map {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+}
+
+.auth-map text {
+  fill: var(--ink);
+  font: 800 19px / 1 var(--sign);
+}
+
+.auth-map .auth-who {
+  fill: var(--mira);
+}
+
+.auth-map .auth-on {
+  fill: var(--white);
+}
+
+.auth-stn {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 6;
+}
+
+.auth-xchg {
+  fill: var(--white);
+  stroke: var(--mira);
+  stroke-width: 6;
+}
+
+.auth-tok {
+  fill: var(--mira);
+  stroke: var(--white);
+  stroke-width: 4;
+}
+
+.auth-chip {
+  fill: var(--white);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+/* The three stops: stations on a thick ink line, as the steps in the mock. */
+.auth-stops {
+  list-style: none;
+  padding: 0;
+}
+
+.auth-stops li {
+  position: relative;
+  padding: 0 0 24px 48px;
+}
+
+.auth-stops li:last-child {
+  padding-bottom: 0;
+}
+
+.auth-stops li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border: 7px solid var(--c, var(--ink));
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.auth-stops li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 14px;
+  bottom: -14px;
+  width: 6px;
+  background: var(--ink);
+}
+
+@media (max-width: 1000px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+
+  .auth-side {
+    max-width: 620px;
+  }
+}
+
+@media (max-width: 700px) {
+  .auth {
+    gap: 40px;
+    padding-top: 32px;
+    padding-bottom: 56px;
+  }
+
+  .auth-main {
+    gap: 24px;
+  }
+
+  .auth-submit {
+    justify-self: stretch;
+    min-width: 0;
+  }
+
+  .auth-signed {
+    padding: 20px;
+  }
+
+  .auth-signed .btn {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .auth-side {
+    padding: 20px;
+  }
+}

@@ -1,0 +1,490 @@
+/* /business: the partner's dashboard, Transit-map direction (design/concepts/transit-map/dashboard.html).
+   Also styles PurchaseForm, ConfirmRedemptionDialog and SettlementMap. */
+
+.pd {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 24px;
+  padding-top: 40px;
+  padding-bottom: 72px;
+}
+
+.pd > * {
+  grid-column: span 12;
+}
+
+.pd > .pd-new {
+  grid-column: span 5;
+}
+
+.pd > .pd-settle {
+  grid-column: span 7;
+}
+
+/* Profile strip: the partner's own station */
+.pd-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 24px;
+  padding-bottom: 8px;
+}
+
+.pd-station {
+  width: 80px;
+  height: 80px;
+  font-size: 38px;
+  box-shadow:
+    0 0 0 5px var(--white),
+    0 0 0 10px var(--ink);
+  margin: 10px;
+}
+
+.pd-kicker {
+  color: var(--ink-2);
+  font: 600 var(--fs-3) / 1.3 var(--sign);
+}
+
+.pd-who h1 {
+  font-size: var(--fs-1);
+  overflow-wrap: anywhere;
+}
+
+.pd-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 40px;
+}
+
+.pd-account > div {
+  display: grid;
+  gap: 6px;
+}
+
+.pd-account dt {
+  color: var(--ink-2);
+  font: 600 var(--fs-4) / 1.2 var(--sign);
+}
+
+.pd-account-badge {
+  min-height: 40px;
+  font-size: var(--fs-3);
+  white-space: normal;
+}
+
+.pd-big {
+  font: 800 var(--fs-2) / 1.2 var(--sign);
+  white-space: nowrap;
+}
+
+.pd-sub {
+  margin-top: 32px;
+  font-size: var(--fs-3);
+  line-height: 1.3;
+}
+
+/* Purchase form */
+.pd-form-head {
+  font-size: var(--fs-2);
+}
+
+.pd-fieldset {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pd-fieldset:disabled input {
+  border-color: var(--ink-2);
+  background: var(--field);
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+
+.pd-preview {
+  padding: 18px 22px;
+  border-radius: var(--r);
+  background: var(--field);
+}
+
+.pd-preview p {
+  display: grid;
+  gap: 4px;
+}
+
+.pd-preview strong {
+  font: 800 var(--fs-3) / 1.3 var(--sign);
+}
+
+.pd-preview-lt {
+  color: var(--mira);
+  font: 800 var(--fs-1) / 1 var(--sign);
+  letter-spacing: -0.01em;
+}
+
+.pd-preview.is-warn {
+  padding-left: 14px;
+  border-left: 8px solid var(--line-3);
+}
+
+.pd-submit {
+  justify-self: start;
+  min-height: 60px;
+  padding: 4px 40px 0;
+  border-radius: 30px;
+}
+
+.pd-recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 16px 20px;
+  border: var(--rule);
+  border-radius: var(--r);
+}
+
+.pd-recent p {
+  display: grid;
+}
+
+/* Settlement totals */
+.pd-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pd-totals p {
+  display: grid;
+}
+
+.pd-totals strong {
+  font: 800 var(--fs-2) / 1.2 var(--sign);
+  white-space: nowrap;
+}
+
+/* Incoming requests */
+.pd-incoming.is-hot {
+  border-color: var(--mira);
+  box-shadow: inset 0 0 0 3px var(--mira);
+}
+
+.pd-count {
+  padding: 8px 16px 6px;
+  border-radius: 20px;
+  background: var(--mira);
+  color: var(--white);
+  font: 800 var(--fs-3) / 1 var(--sign);
+  white-space: nowrap;
+}
+
+.pd-decided {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  padding: 14px 18px;
+  border-left: 8px solid var(--ok);
+  border-radius: 12px;
+  background: var(--field);
+  font-weight: 600;
+}
+
+.pd-decided.is-rejected {
+  border-left-color: var(--ink-2);
+}
+
+.pd-table tr.pd-awaiting {
+  background: rgb(212 0 110 / 0.07);
+}
+
+.pd-table .pd-action {
+  text-align: right;
+}
+
+.pd-table .pd-email {
+  overflow-wrap: anywhere;
+}
+
+.pd-table td.mono {
+  white-space: nowrap;
+}
+
+/* Confirm dialog */
+.pd-claim {
+  display: grid;
+  gap: 4px;
+  padding: 20px 22px;
+  border-radius: var(--r);
+  background: var(--field);
+}
+
+.pd-claim-lt {
+  color: var(--mira);
+  font: 800 var(--fs-1) / 1 var(--sign);
+}
+
+.pd-claim-rub {
+  font: 800 var(--fs-2) / 1.2 var(--sign);
+}
+
+.pd-facts {
+  display: grid;
+  gap: 12px;
+}
+
+.pd-facts > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.pd-facts dt {
+  color: var(--ink-2);
+}
+
+.pd-facts dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pd-facts dd.mono {
+  font-weight: 500;
+}
+
+.pd-reject {
+  display: grid;
+  gap: 16px;
+  padding: 18px 22px;
+  border: 3px solid var(--err);
+  border-radius: var(--r);
+}
+
+/* Settlement map: other partners' stations on the left, lines into and out of ours on the right */
+.smap-wrap {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.smap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+}
+
+.smap-rows {
+  display: grid;
+  align-content: center;
+  gap: 24px;
+  margin: 0;
+  padding: 20px 0;
+  list-style: none;
+}
+
+.smap-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  grid-template-areas:
+    "b t"
+    ". x";
+  align-items: center;
+  row-gap: 6px;
+}
+
+.smap-row .bullet {
+  position: relative;
+  z-index: 1;
+  grid-area: b;
+}
+
+.smap-track {
+  display: grid;
+  gap: 8px;
+  grid-area: t;
+  margin-left: -24px;
+}
+
+.smap-line {
+  position: relative;
+  display: block;
+  height: var(--w);
+  background: repeating-linear-gradient(90deg, var(--c) 0 24px, transparent 24px 34px);
+}
+
+.smap-line.in {
+  padding-right: calc(var(--w) + 14px);
+  background-clip: content-box;
+}
+
+.smap-line.out {
+  padding-left: calc(var(--w) + 38px);
+  background-clip: content-box;
+}
+
+.smap-line.none {
+  height: 4px;
+  background: #c4c4c4;
+}
+
+.smap-line.in::after,
+.smap-line.out::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: calc(var(--w) + 16px);
+  height: calc(var(--w) + 16px);
+  background: var(--c);
+  transform: translateY(-50%);
+}
+
+.smap-line.in::after {
+  right: 0;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.smap-line.out::before {
+  left: 24px;
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+
+.smap-text {
+  display: grid;
+  gap: 2px;
+  grid-area: x;
+  padding-left: 16px;
+}
+
+.smap-self {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1;
+  align-content: center;
+  justify-items: center;
+  padding: 10px 0;
+  border: 7px solid var(--ink);
+  border-radius: 38px;
+  background: var(--white);
+}
+
+.smap-self-name {
+  justify-self: end;
+  font: 800 var(--fs-3) / 1.3 var(--sign);
+  text-align: right;
+}
+
+.smap-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 14px 18px;
+  border-left: 8px solid var(--line-3);
+  border-radius: 12px;
+  background: var(--field);
+  font-weight: 600;
+}
+
+.smap-key {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: var(--fs-4);
+}
+
+.smap-swatch {
+  flex: none;
+  width: 48px;
+  height: 8px;
+  margin-top: 8px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 14px, transparent 14px 22px);
+}
+
+@media (max-width: 1100px) {
+  .pd > .pd-new,
+  .pd > .pd-settle {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 700px) {
+  .pd {
+    gap: 16px;
+    padding-top: 24px;
+    padding-bottom: 48px;
+  }
+
+  .pd-profile {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px 16px;
+  }
+
+  .pd-profile > :last-child:not(.pd-who) {
+    grid-column: 1 / -1;
+  }
+
+  .pd-station {
+    width: 52px;
+    height: 52px;
+    font-size: 26px;
+    margin: 8px;
+    box-shadow:
+      0 0 0 4px var(--white),
+      0 0 0 8px var(--ink);
+  }
+
+  .pd-account {
+    gap: 12px 28px;
+  }
+
+  .pd-submit {
+    justify-self: stretch;
+  }
+
+  .pd-totals {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .pd-totals p {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .pd-table td::before {
+    flex: none;
+  }
+
+  .pd-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .pd-claim {
+    padding: 16px 18px;
+  }
+
+  .smap {
+    grid-template-columns: minmax(0, 1fr) 60px;
+  }
+
+  .smap-self {
+    border-width: 5px;
+    border-radius: 30px;
+  }
+
+  .smap-text {
+    padding-left: 8px;
+  }
+}
