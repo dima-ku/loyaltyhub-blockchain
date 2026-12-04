@@ -5,7 +5,6 @@ design
 materials
 docs
 .git
-.claude
 .vercel
 .env
 .env.*
