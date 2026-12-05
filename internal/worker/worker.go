@@ -74,7 +74,11 @@ func (w *Worker) runOne(ctx context.Context) (bool, error) {
 	case "pending":
 		return true, w.store.Reschedule(ctx, op.ID)
 	case "confirmed":
-		return true, w.store.ConfirmOperation(ctx, op)
+		balance, err := w.chain.BalanceOf(ctx, op.UserID)
+		if err != nil {
+			return true, w.store.RetryLater(ctx, op.ID, "read confirmed blockchain balance: "+err.Error())
+		}
+		return true, w.store.ConfirmOperation(ctx, op, balance)
 	case "failed":
 		return true, w.store.FailOperation(ctx, op, tx.Error)
 	default:

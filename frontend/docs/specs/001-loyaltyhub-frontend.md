@@ -337,14 +337,9 @@ sibling clone `D:/study/loyaltyhub-blockchain` is changed, and the only change o
 is the one open PR. Stop after 60 turns.
 
 ## Risks and open questions
-- **Backend race (for the backend developer).** `GET /client/wallet` and `POST /client/redemptions`
-  call `SyncWalletBalance` (`internal/store/store.go:334`), which sets the wallet to the chain's
-  balance. If that runs after a burn is mined but before `ConfirmOperation`
-  (`store.go:573`, `balance=balance-$2,reserved=reserved-$2`), the burn is subtracted twice; when
-  the spend is more than half the balance the `wallets` CHECK fails, the confirmation rolls back,
-  and the worker retries that oldest operation forever, so every later operation stays pending.
-  The window is about 250–450 ms after submission. The frontend avoids wallet calls while a burn is
-  pending (Behavior 5); the backend fix belongs to the backend developer.
+- Backend wallet synchronization is safe while a burn is pending: synchronization skips users with
+  queued or submitted operations, and confirmation stores the authoritative on-chain balance while
+  recalculating outstanding reservations.
 - Chain resets: after `docker compose down -v` old `tx_hash` values point to nothing; the proof
   panel says so instead of failing.
 - Contract addresses come from `VITE_LOYALTY_PROGRAM_ADDRESS` or the deterministic address of a

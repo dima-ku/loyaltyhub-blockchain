@@ -331,7 +331,29 @@ func (s *Store) SyncWalletBalance(ctx context.Context, userID uuid.UUID, balance
 	if balance < 0 {
 		return ErrInvalidState
 	}
-	command, err := s.Pool.Exec(ctx, `
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	var currentBalance int64
+	if err = tx.QueryRow(ctx, `SELECT balance FROM wallets WHERE user_id=$1 FOR UPDATE`, userID).Scan(&currentBalance); errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	} else if err != nil {
+		return err
+	}
+	var pending bool
+	if err = tx.QueryRow(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM operations
+			WHERE user_id=$1 AND status IN ('queued','submitted')
+		)`, userID).Scan(&pending); err != nil {
+		return err
+	}
+	if pending {
+		return tx.Commit(ctx)
+	}
+	command, err := tx.Exec(ctx, `
 		UPDATE wallets SET balance=$2,reserved=LEAST(reserved,$2),updated_at=now()
 		WHERE user_id=$1`, userID, balance)
 	if err != nil {
@@ -340,7 +362,7 @@ func (s *Store) SyncWalletBalance(ctx context.Context, userID uuid.UUID, balance
 	if command.RowsAffected() != 1 {
 		return ErrNotFound
 	}
-	return nil
+	return tx.Commit(ctx)
 }
 
 func (s *Store) ClientHistory(ctx context.Context, userID uuid.UUID, limit, offset int) ([]map[string]any, error) {
@@ -551,7 +573,10 @@ func (s *Store) RetryLater(ctx context.Context, id uuid.UUID, message string) er
 	return err
 }
 
-func (s *Store) ConfirmOperation(ctx context.Context, op Operation) error {
+func (s *Store) ConfirmOperation(ctx context.Context, op Operation, confirmedBalance int64) error {
+	if confirmedBalance < 0 {
+		return ErrInvalidState
+	}
 	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -565,18 +590,30 @@ func (s *Store) ConfirmOperation(ctx context.Context, op Operation) error {
 		return tx.Commit(ctx)
 	}
 	if op.Kind == "mint" {
-		_, err = tx.Exec(ctx, `UPDATE wallets SET balance=balance+$2,updated_at=now() WHERE user_id=$1`, op.UserID, op.AmountLT)
-		if err == nil {
-			_, err = tx.Exec(ctx, `UPDATE purchases SET status='confirmed',tx_hash=$2,updated_at=now() WHERE id=$1`, op.EntityID, op.TxHash)
-		}
+		_, err = tx.Exec(ctx, `UPDATE purchases SET status='confirmed',tx_hash=$2,updated_at=now() WHERE id=$1`, op.EntityID, op.TxHash)
 	} else {
-		_, err = tx.Exec(ctx, `UPDATE wallets SET balance=balance-$2,reserved=reserved-$2,updated_at=now() WHERE user_id=$1`, op.UserID, op.AmountLT)
-		if err == nil {
-			_, err = tx.Exec(ctx, `UPDATE redemptions SET status='confirmed',tx_hash=$2,updated_at=now() WHERE id=$1`, op.EntityID, op.TxHash)
-		}
+		_, err = tx.Exec(ctx, `UPDATE redemptions SET status='confirmed',tx_hash=$2,updated_at=now() WHERE id=$1`, op.EntityID, op.TxHash)
 	}
 	if err != nil {
 		return err
+	}
+	command, err = tx.Exec(ctx, `
+		UPDATE wallets
+		SET balance=$2::bigint,
+			reserved=LEAST(
+				COALESCE((
+					SELECT SUM(amount_lt) FROM redemptions
+					WHERE client_id=$1 AND status IN ('pending_partner','pending_blockchain')
+				),0)::bigint,
+				$2::bigint
+			),
+			updated_at=now()
+		WHERE user_id=$1`, op.UserID, confirmedBalance)
+	if err != nil {
+		return err
+	}
+	if command.RowsAffected() != 1 {
+		return ErrNotFound
 	}
 	return tx.Commit(ctx)
 }

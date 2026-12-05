@@ -166,17 +166,12 @@ network. The build holds no chain code or contract ABI and not the 9.2 MB booksh
 `scripts/check-static.mjs` verifies that. Any static host can serve the folder with a fallback to
 `index.html`.
 
-## Known backend race
+## Backend wallet synchronization
 
-For the backend developer, at team commit `17b511a`. `GET /client/wallet` and
-`POST /client/redemptions` call `SyncWalletBalance` (`internal/store/store.go`, line 330), which
-sets the wallet balance to the chain's. If that runs after a spend's burn is mined but before
-`ConfirmOperation` subtracts the same amount (line 573), the burn is subtracted twice. When the
-spend is more than half the balance, the `wallets` CHECK constraint fails, the confirmation rolls
-back, and the worker retries that operation, so later operations stay pending. The window is a few
-hundred milliseconds after the partner confirms. The frontend never reads the wallet while a spend
-is being written to the chain; the fix belongs in the backend. Details: spec 001, "Risks and open
-questions".
+The backend avoids synchronizing the wallet projection while a blockchain operation is queued or
+submitted. After a receipt is confirmed, the worker stores the authoritative on-chain balance and
+recalculates reservations from pending redemptions. The frontend may safely refresh the wallet
+while a redemption is being processed.
 
 ## Credits
 
